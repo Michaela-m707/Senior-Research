@@ -1,0 +1,43 @@
+# Import Libraries and API
+-import arcgis 
+-import openAI  
+
+# Configure API key and GIS Online Account
+openai.api_key =''
+gis = GIS("https://www.arcgis.com", "my_username", "my_password")
+
+# Call in the feature layers from my map
+- Include all 6 layers
+
+# User input starts here
+def get_user_input():
+    user_input = input ("Enter an address or lick a location below: ")
+return user_input
+
+# Geocode should be retrieved coordinates based on user input
+def geocode_address(address):
+    location = geocode(address)[0] ['location']
+    return location
+
+# Scan through each feature layer for key words to match the areas sectioned for habitats or conservation
+
+if len(land_use_result.features) > 0:
+        for feature in land_use_result.features:
+            land_type = feature.attributes['LCCODE']
+            if LCCODE == 'residential':
+                rating -= 3
+            elif LLC == 'flatwoods':
+                rating += 2
+
+ # Convert rating to a qualitative result (Good, Moderate, Bad)
+    if rating >= 5:
+        return "Good"
+    elif 0 <= rating < 5:
+        return "Moderate"
+    else:
+        return "Bad"
+
+# Display the rating
+    print(f"The land suitability rating for this location is: {rating}")
+    give user an explaination on why the area recieved the rating.
+    give visualization of new area 
