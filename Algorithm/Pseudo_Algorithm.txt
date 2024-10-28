@@ -7,7 +7,7 @@ openai.api_key =''
 gis = GIS("https://www.arcgis.com", "my_username", "my_password")
 
 # Call in the feature layers from my map
-- Include all 6 layers
+- Include all layers
 
 # User input starts here
 def get_user_input():
