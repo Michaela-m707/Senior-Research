@@ -23,7 +23,7 @@ try:
 except Exception as e:
     logging.error(f"Error logging into ArcGIS: {e}")
 
-# Function to load GeoJSON files as GeoDataFrame
+# Function to load GeoJSON files as GeoDataFrame (#Note:If there are issues try using it through QGIS)
 def load_geojson(geojson_path):
     try:
         gdf = gpd.read_file(geojson_path)
