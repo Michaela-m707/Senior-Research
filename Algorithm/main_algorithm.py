@@ -1,9 +1,9 @@
-# Libraries
+# Required Libraries
 import openai
 import os
+import geopandas as gpd
 from arcgis.gis import GIS
 from arcgis.geocoding import geocode
-from arcgis.features import FeatureLayer
 import logging
 
 # Setup logging
@@ -23,29 +23,21 @@ try:
 except Exception as e:
     logging.error(f"Error logging into ArcGIS: {e}")
 
-# Search for the "Volusia Base Map" Web Map
-try:
-    volusia_map_item = gis.content.search("title:Volusia Base Map", item_type="Web Map")[0]
-    logging.info("Volusia Base Map found.")
+# Function to load GeoJSON files as GeoDataFrame
+def load_geojson(geojson_path):
+    try:
+        gdf = gpd.read_file(geojson_path)
+        logging.info(f"Loaded GeoJSON data from {geojson_path}")
+        return gdf
+    except Exception as e:
+        logging.error(f"Error loading GeoJSON file {geojson_path}: {e}")
+        return None
 
-    # Note: 
-    map_data = volusia_map_item.get_data()
-    operational_layers = map_data['operationalLayers']
-    
-    logging.info("Layers in the Volusia Base Map:")
-    for layer in operational_layers:
-        logging.info(f"Layer Title: {layer['title']}, URL: {layer['url']}")
-
-    # Assign specific layers by title or index
-    Conservation_Corridor = FeatureLayer(operational_layers[0]['https://maps5.vcgov.org/arcgis/rest/services/Open_Data/Open_Data_1/FeatureServer/40'])   
-    Land_cover_Land_use_2020 = FeatureLayer(operational_layers[1]['https://services.arcgis.com/s8wtJX9suxFen6TA/arcgis/rest/services/Land_cover_Land_use_2020/FeatureServer']) 
-    Conservation_Lands = FeatureLayer(operational_layers[2]['https://maps5.vcgov.org/arcgis/rest/services/Open_Data/Open_Data_2/FeatureServer/2'])  
-    Future_Land_Use = FeatureLayer(operational_layers[3]['https://maps5.vcgov.org/arcgis/rest/services/Open_Data/Open_Data_2/FeatureServer/32'])   
-
-except IndexError as e:
-    logging.error(f"Volusia Base Map not found or missing layers: {e}")
-except Exception as e:
-    logging.error(f"Error retrieving layers: {e}")
+# Load GeoJSON files as GeoDataFrames
+Conservation_Corridor = load_geojson("/Users/michaela/Projects/Senior_Research/Data Files/GeoJSON/Conservation_Corridor.geojson")
+Land_cover_Land_use_2020 = load_geojson("/Users/michaela/Projects/Senior_Research/Data Files/GeoJSON/Land_cover_Land_use_2020_4126963996517009471.geojson")
+Conservation_Lands = load_geojson("/Users/michaela/Projects/Senior_Research/Data Files/GeoJSON/Conservation_Lands.geojson")
+Future_Land_Use = load_geojson("/Users/michaela/Projects/Senior_Research/Data Files/Future_Land_Use.csv")
 
 # Function to get geographic coordinates from an address
 def get_coordinates(address):
@@ -58,21 +50,17 @@ def get_coordinates(address):
         logging.error(f"Error geocoding address: {e}")
         return None
 
-# Function to query a feature layer and log relevant attributes
-def query_layer(feature_layer, layer_name):
-    try:
-        # Define a query to get features
-        query_result = feature_layer.query(where="1=1") 
-        features = query_result.features
-        
-        logging.info(f"Attributes from {layer_name}:")
-        for feature in features:
-            logging.info(f"Feature Attributes: {feature.attributes}")
+# Function to query a GeoDataFrame
+def query_layer(gdf, layer_name):
+    if gdf is None:
+        logging.warning(f"Layer '{layer_name}' is not available.")
+        return
+    
+    logging.info(f"Attributes from {layer_name}:")
+    for index, row in gdf.iterrows():
+        logging.info(f"Feature Attributes: {row.to_dict()}")
 
-    except Exception as e:
-        logging.error(f"Error querying layer '{layer_name}': {e}")
-
-# Query for each layer
+# Query each layer
 query_layer(Conservation_Corridor, "Conservation Corridor")
 query_layer(Land_cover_Land_use_2020, "Land Cover and Land Use 2020")
 query_layer(Conservation_Lands, "Conservation Lands")
