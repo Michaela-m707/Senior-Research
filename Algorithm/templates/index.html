@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sandhill Crane Suitability Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <style>
+        #map {
+            height: 600px;
+        }
+        .result {
+            margin-top: 20px;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>Sandhill Crane Habitat Suitability Map</h1>
+    <p>Enter an address to get the suitability rating for sandhill cranes in that area.</p>
+
+    <!-- Address input and button -->
+    <div>
+        <input type="text" id="address" placeholder="Enter address">
+        <button onclick="getSuitability()">Check Suitability</button>
+        <button onclick="generateMap()">Generate Map</button>
+    </div>
+
+    <div class="result" id="result"></div>
+
+    <!-- Map container -->
+    <div id="map"></div>
+
+    <script>
+        // Initialize the map
+        var map = L.map('map').setView([29.0, -81.0], 12);  // Set to an initial location (Volusia County)
+
+        // Add tile layer (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Geocoding control
+        L.Control.geocoder().addTo(map);
+
+        // Function to get suitability
+        function getSuitability() {
+            var address = document.getElementById("address").value;
+            if (!address) {
+                alert("Please enter an address.");
+                return;
+            }
+
+            fetch(`/suitability?address=${encodeURIComponent(address)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        document.getElementById("result").innerHTML = `<p class="error">${data.error}</p>`;
+                    } else {
+                        document.getElementById("result").innerHTML = 
+                            `<p>Suitability rating for ${data.address}: ${data.suitability_rating}</p>`;
+                        
+                        // Show the address location on the map
+                        var coordinates = data.coordinates || [29.0, -81.0];  // Default if no coordinates
+                        var latLng = L.latLng(coordinates);
+                        
+                        L.marker(latLng).addTo(map)
+                            .bindPopup(`Suitability Rating: ${data.suitability_rating}`)
+                            .openPopup();
+
+                        map.setView(latLng, 12);  // Adjust the map to the clicked location
+                    }
+                })
+                .catch(error => {
+                    document.getElementById("result").innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                });
+        }
+
+        // Function to generate a map for the address
+        function generateMap() {
+            var address = document.getElementById("address").value;
+            if (!address) {
+                alert("Please enter an address.");
+                return;
+            }
+
+            fetch(`/generate_map?address=${encodeURIComponent(address)}`)
+                .then(response => response.blob())
+                .then(blob => {
+                    // Create a link to download the generated map
+                    var link = document.createElement("a");
+                    link.href = URL.createObjectURL(blob);
+                    link.download = "sandhill_crane_map.html";
+                    link.click();
+                })
+                .catch(error => {
+                    document.getElementById("result").innerHTML = `<p class="error">Error generating map: ${error.message}</p>`;
+                });
+        }
+    </script>
+</body>
+</html>
